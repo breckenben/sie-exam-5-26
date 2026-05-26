@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIE Kaplan Simulated Exam 2</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f8f9fb;
+    --surface: #ffffff;
+    --surface2: #f1f3f7;
+    --border: #dde1ea;
+    --accent: #2563eb;
+    --accent2: #7c3aed;
+    --green: #059669;
+    --green-bg: #ecfdf5;
+    --green-border: #6ee7b7;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --red-border: #fca5a5;
+    --text: #111827;
+    --muted: #6b7280;
+    --serif: 'DM Serif Display', serif;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; line-height: 1.6; }
+  .topbar { position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 12px 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .topbar-title { font-family: var(--serif); font-size: 1.15rem; color: var(--text); }
+  .topbar-title span { color: var(--accent); }
+  .score-pill { background: var(--surface2); border: 1px solid var(--border); border-radius: 999px; padding: 6px 18px; font-size: 0.85rem; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .score-pill .correct { color: var(--green); }
+  .score-pill .incorrect { color: var(--red); }
+  .progress-wrap { flex: 1; max-width: 280px; height: 5px; background: var(--surface2); border-radius: 999px; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 999px; transition: width 0.4s ease; }
+  .container { max-width: 760px; margin: 0 auto; padding: 40px 24px 120px; }
+  .exam-header { text-align: center; margin-bottom: 48px; }
+  .exam-header h1 { font-family: var(--serif); font-size: 2.2rem; color: var(--text); margin-bottom: 8px; }
+  .exam-header p { color: var(--muted); font-size: 0.95rem; }
+  .question-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px 32px; margin-bottom: 18px; transition: border-color 0.2s, box-shadow 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.05); position: relative; overflow: hidden; }
+  .question-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; opacity: 0; transition: opacity 0.3s; }
+  .question-card.answered::before { opacity: 1; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .question-card.correct-card::before { opacity: 1; background: var(--green); }
+  .question-card.incorrect-card::before { opacity: 1; background: var(--red); }
+  .question-num { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .question-text { font-size: 1rem; color: var(--text); margin-bottom: 22px; line-height: 1.65; font-weight: 400; }
+  .options { display: flex; flex-direction: column; gap: 9px; }
+  .option-btn { display: flex; align-items: flex-start; gap: 12px; background: var(--surface2); border: 1.5px solid var(--border); border-radius: 9px; padding: 12px 15px; cursor: pointer; text-align: left; transition: all 0.16s ease; color: var(--text); font-family: var(--sans); font-size: 0.93rem; line-height: 1.5; width: 100%; }
+  .option-btn:hover:not(:disabled) { border-color: var(--accent); background: #eff6ff; transform: translateX(2px); }
+  .option-btn:disabled { cursor: default; }
+  .option-letter { min-width: 26px; height: 26px; border-radius: 6px; background: #e5e7eb; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.78rem; color: var(--muted); flex-shrink: 0; margin-top: 1px; transition: all 0.16s; }
+  .option-btn.correct-answer { border-color: var(--green); background: var(--green-bg); }
+  .option-btn.correct-answer .option-letter { background: var(--green); color: white; }
+  .option-btn.wrong-answer { border-color: var(--red); background: var(--red-bg); }
+  .option-btn.wrong-answer .option-letter { background: var(--red); color: white; }
+  .feedback { margin-top: 16px; border-radius: 9px; padding: 14px 16px; font-size: 0.91rem; line-height: 1.65; display: none; animation: slideIn 0.22s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: var(--green-bg); border: 1px solid var(--green-border); color: #065f46; }
+  .feedback.incorrect-fb { background: var(--red-bg); border: 1px solid var(--red-border); color: #7f1d1d; }
+  .feedback strong { display: block; margin-bottom: 5px; font-size: 0.97rem; }
+  .summary { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 48px 40px; text-align: center; margin-top: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.07); animation: slideIn 0.4s ease; }
+  .summary.show { display: block; }
+  .summary h2 { font-family: var(--serif); font-size: 2rem; color: var(--text); margin-bottom: 6px; }
+  .summary-score { font-size: 4rem; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin: 16px 0; line-height: 1; }
+  .summary-stats { display: flex; justify-content: center; gap: 40px; margin: 24px 0; }
+  .stat { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .stat-num { font-size: 1.8rem; font-weight: 700; }
+  .stat-num.g { color: var(--green); }
+  .stat-num.r { color: var(--red); }
+  .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .restart-btn { margin-top: 24px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; border: none; border-radius: 10px; padding: 13px 34px; font-family: var(--sans); font-size: 0.98rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s, transform 0.2s; }
+  .restart-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .pass-fail { display: inline-block; padding: 5px 18px; border-radius: 999px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+  .pass { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .fail { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-title">SIE <span>Kaplan</span> Simulated Exam 2</div>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+  <div class="score-pill"><span class="correct" id="correctCount">0</span> correct &nbsp;·&nbsp; <span class="incorrect" id="incorrectCount">0</span> incorrect</div>
+</div>
+<div class="container">
+  <div class="exam-header">
+    <h1>Kaplan Simulated Exam 2</h1>
+    <p>80 questions · Click an answer to check it · Explanations provided for incorrect answers</p>
+  </div>
+  <div id="questionsContainer"></div>
+  <div class="summary" id="summary">
+    <div id="passFail"></div>
+    <h2>Exam Complete!</h2>
+    <div class="summary-score" id="finalPct"></div>
+    <div class="summary-stats">
+      <div class="stat"><div class="stat-num g" id="finalCorrect"></div><div class="stat-label">Correct</div></div>
+      <div class="stat"><div class="stat-num r" id="finalIncorrect"></div><div class="stat-label">Incorrect</div></div>
+      <div class="stat"><div class="stat-num" id="finalTotal" style="color:var(--muted)"></div><div class="stat-label">Total</div></div>
+    </div>
+    <button class="restart-btn" onclick="location.reload()">Retake Exam</button>
+  </div>
+</div>
+<script>
+const questions = [
+  {
+    num: 1,
+    text: "For those owning preferred classes of stocks, priority of asset dissolution refers to",
+    options: [
+      "the order in which preferred shareholders are paid in the event of a bankruptcy liquidation.",
+      "the order in which the board of directors (BOD) declares dividend payments.",
+      "the order in which preferred shareholders receive dividend payments and the order in which preferred shareholders are paid in the event of a bankruptcy liquidation.",
+      "the order in which preferred shareholders receive dividend payments when declared."
+    ],
+    correct: 2,
+    explanation: "Priority of asset dissolution covers BOTH dividend priority (preferred gets paid before common) AND liquidation priority (preferred gets paid before common in bankruptcy). It addresses both aspects of preferred stock's 'senior' status over common stock — not just one or the other."
+  },
+  {
+    num: 2,
+    text: "If a registered representative terminates his association with a member firm, how long can he be away (not associated with a member firm) before he must retest to again be registered?",
+    options: ["18 months", "2 years", "36 months", "5 years"],
+    correct: 1,
+    explanation: "A registered representative has 2 years after terminating registration to re-associate with a member firm before their qualifications lapse and they must retest. Under the MQP (Maintaining Qualifications Program), they can extend this indefinitely by completing annual CE and paying a $100 fee."
+  },
+  {
+    num: 3,
+    text: "A company wants to issue additional shares for an employee stock ownership plan but can wait for favorable market conditions. What type of registration is most suitable?",
+    options: ["A shadow registration", "An employee stock ownership plan (ESOP) registration", "An expansion registration", "A shelf registration"],
+    correct: 3,
+    explanation: "A shelf registration (Rule 415) allows a company to register securities and then 'put them on the shelf' — waiting up to 3 years to sell them when market conditions are favorable. This is ideal when there's no urgency to issue shares immediately. It gives the issuer maximum flexibility."
+  },
+  {
+    num: 4,
+    text: "Which of the following best describes how a sell stop at 39 order would be filled?",
+    options: [
+      "The next available price after the market price falls to 39",
+      "The next price above 39 after the market rises to 39",
+      "The next available price after the market price rises to 39",
+      "The next price below 39 after the market falls to 39"
+    ],
+    correct: 0,
+    explanation: "A sell stop order is triggered when the stock trades AT or BELOW the stop price ($39). Once triggered, it becomes a market order and executes at the next available price — which could be at, above, or below $39. Sell stops are placed BELOW the current market price to protect profits or limit losses on a long position."
+  },
+  {
+    num: 5,
+    text: "Which of these is NOT considered an advantage of owning an exchange-traded fund?",
+    options: ["Pass through of losses", "Liquidity", "Tax efficiency", "Intraday pricing"],
+    correct: 0,
+    explanation: "ETFs do NOT pass through losses to investors — this is a feature of partnerships (DPPs/limited partnerships), not ETFs. ETF advantages include: liquidity (trade on exchange throughout the day), tax efficiency (in-kind creation/redemption minimizes capital gains distributions), and intraday pricing (unlike mutual funds that price only at end of day)."
+  },
+  {
+    num: 6,
+    text: "A broker-dealer that executes trades and settles transactions for another broker-dealer is called",
+    options: ["a fully disclosed firm.", "a carrying firm.", "an introducing firm.", "a limited broker-dealer."],
+    correct: 1,
+    explanation: "A carrying (clearing) firm executes trades, clears and settles transactions, holds customer securities in custody, and maintains books/records for other broker-dealers (introducing firms). The introducing firm handles the customer relationship — soliciting orders, opening accounts — but contracts out the back-office work to the carrying firm."
+  },
+  {
+    num: 7,
+    text: "Federal, state, and local income tax would be due on the interest from which of the following issues?",
+    options: [
+      "A grant anticipation note issued by Newark, New Jersey",
+      "A San Francisco, California, general obligation bond",
+      "A GNMA certificate",
+      "A 3-year Treasury note"
+    ],
+    correct: 2,
+    explanation: "GNMA (Ginnie Mae) interest is taxable at ALL levels — federal, state, AND local. This is the exception among government-related securities: Treasury securities are exempt from state/local taxes; municipal bonds are generally exempt from federal tax. But GNMA is fully taxable at all levels because it's a government agency (not a direct Treasury obligation)."
+  },
+  {
+    num: 8,
+    text: "An individual who purchases securities for a personal account is called",
+    options: ["a retail investor.", "a market maker.", "an accredited investor.", "an institutional investor."],
+    correct: 0,
+    explanation: "A retail investor is an individual (natural person) who buys securities for personal investment goals using personal funds. Market makers provide liquidity by trading from their own inventory. Accredited investors meet specific wealth/income thresholds. Institutional investors are entities like banks, pension funds, and insurance companies."
+  },
+  {
+    num: 9,
+    text: "All of the following are true regarding the term 'market' except",
+    options: [
+      "it includes stock exchanges.",
+      "it can be a physical place or an electronic venue.",
+      "it is unique to the U.S. securities industry.",
+      "it is where buyers and sellers come together for the purpose of trading assets."
+    ],
+    correct: 2,
+    explanation: "Markets are NOT unique to the U.S. — financial markets exist worldwide (London Stock Exchange, Tokyo Stock Exchange, Frankfurt, etc.). Markets can be physical (NYSE trading floor) or electronic (Nasdaq). They bring together buyers and sellers and include stock exchanges, bond markets, OTC markets, and more."
+  },
+  {
+    num: 10,
+    text: "All of the following may be purchased on margin except",
+    options: ["municipal securities.", "call and put contracts.", "exchange-listed securities.", "Nasdaq listed stocks."],
+    correct: 1,
+    explanation: "Options contracts (calls and puts) CANNOT be purchased on margin — they must be paid for in full. Options are already leveraged instruments, so margin is not permitted. Municipal securities, exchange-listed securities, and Nasdaq-listed stocks are all eligible for margin purchases."
+  },
+  {
+    num: 11,
+    text: "By virtue of a stock's listing for trading on a U.S. stock exchange, which of the following risks is reduced or even recognized as eliminated?",
+    options: ["Price risk", "Liquidity risk", "Equity risk", "Market risk"],
+    correct: 1,
+    explanation: "Exchange listing significantly reduces LIQUIDITY risk — listed stocks can be bought and sold easily throughout the trading day at publicly quoted prices. Price risk, equity risk, and market risk all remain — a listed stock can still lose value. Liquidity is the primary benefit of exchange listing."
+  },
+  {
+    num: 12,
+    text: "All of the following would be acceptable methods for the customer opting out of allowing the broker-dealer to share their nonpublic personal information except",
+    options: ["writing a letter.", "calling a toll-free number.", "opting out electronically.", "checking a box."],
+    correct: 0,
+    explanation: "Under Regulation S-P, broker-dealers must provide customers with an opt-out method that is reasonable and convenient. Acceptable methods include: calling a toll-free number, checking a box on a form, and electronic opt-out. Writing a letter is NOT a required or standard opt-out method — it places an unreasonable burden on the customer."
+  },
+  {
+    num: 13,
+    text: "A customer has $225,000 in a savings account (individual), $240,000 in a joint checking account with spouse, and $100,000 in a custodial account for a grandchild. Should that bank fail, FDIC insurance would cover",
+    options: [
+      "the entire $565,000.",
+      "a total of $250,000, divided proportionately among the three accounts.",
+      "$225,000 for the savings account, $100,000 for the custodial account, and nothing for the checking account.",
+      "$250,000 for the savings and checking accounts and $100,000 for the custodial account."
+    ],
+    correct: 0,
+    explanation: "FDIC insures $250,000 per depositor per ownership category per bank. Here: (1) Individual savings = $225,000 (under $250K limit, fully covered), (2) Joint checking = $240,000 (joint accounts get $250K per co-owner, so fully covered), (3) Custodial account for grandchild = $100,000 (separate ownership category, fully covered). Total = entire $565,000 is covered."
+  },
+  {
+    num: 14,
+    text: "A company that offers sales of another company's securities in a primary market transaction would best be described as",
+    options: ["a transfer agent.", "an issuer.", "a market maker.", "an underwriter."],
+    correct: 3,
+    explanation: "An underwriter (investment banker/broker-dealer) facilitates the sale of new securities in the primary market. They buy from the issuer and sell to the public (firm commitment) or act as an agent (best efforts). A transfer agent maintains shareholder records. A market maker provides liquidity in secondary markets. The issuer is the company creating the securities."
+  },
+  {
+    num: 15,
+    text: "Which of the following statements about warrants is false?",
+    options: [
+      "Warrants are most often issued with bonds as an added incentive to purchase the bond.",
+      "The warrant allows the holder to exercise to purchase the underlying stock at a price lower than the market price at the time of the warrant's issue.",
+      "The warrant allows the holder to exercise to purchase the underlying stock at a price higher than the market price at the time of the warrant's issue.",
+      "The warrant is long term, typically five years or more until expiration."
+    ],
+    correct: 1,
+    explanation: "The FALSE statement is B. Warrants are issued with an exercise price that is HIGHER than the market price at the time of issuance — they are out-of-the-money when issued (like a call option). The idea is that the stock price will rise above the exercise price over time, making the warrant valuable. Warrants are long-term (5+ years) and often attached to bonds as a sweetener."
+  },
+  {
+    num: 16,
+    text: "Benefits of mutual funds include all of the following except",
+    options: [
+      "reinvested dividends are not taxed until withdrawal.",
+      "mutual funds can provide broad diversification inside a single fund.",
+      "mutual funds are professionally managed.",
+      "mutual funds report distributions annually to investors."
+    ],
+    correct: 0,
+    explanation: "Reinvested dividends ARE taxable in the year they are paid — even if automatically reinvested. This is a common misconception. Mutual fund shareholders owe taxes on dividends and capital gains distributions each year, regardless of whether they take the cash or reinvest. The other options are genuine benefits of mutual funds."
+  },
+  {
+    num: 17,
+    text: "Nate Bauer is comfortable with moderate risk, wants easy liquidity, and wants to diversify into real estate. Which is most suitable?",
+    options: [
+      "A listed real estate investment trust (REIT)",
+      "An investment in individual rental properties",
+      "A real estate limited partnership",
+      "A nonregistered real estate investment trust (REIT)"
+    ],
+    correct: 0,
+    explanation: "A LISTED REIT trades on a stock exchange, providing the liquidity Nate requires (he can get in and out easily). Real estate limited partnerships and nonregistered REITs are illiquid. Individual rental properties are illiquid and require active management. The listed REIT checks all boxes: real estate exposure, diversification, liquidity, and moderate risk."
+  },
+  {
+    num: 18,
+    text: "Which of these statements regarding a 529 plan is correct?",
+    options: [
+      "The assets in the plan belong to the beneficiary.",
+      "The beneficiary must be below age 18.",
+      "One person can be both the beneficiary and owner.",
+      "Contributions are limited to $2,000 annually."
+    ],
+    correct: 2,
+    explanation: "In a 529 plan, one person CAN be both the owner AND the beneficiary — for example, an adult saving for their own graduate school education. The assets belong to the OWNER (not the beneficiary). There is no age restriction for beneficiaries. The $2,000 annual limit applies to Coverdell ESAs, not 529 plans (529s have much higher gift tax exclusion limits)."
+  },
+  {
+    num: 19,
+    text: "A general partner would be considered to have a conflict of interest with the limited partnership if the GP",
+    options: [
+      "acts as agent making decisions for the business.",
+      "borrows money from the business.",
+      "is compensated for managing the partnership.",
+      "manages the day-to-day business."
+    ],
+    correct: 1,
+    explanation: "Borrowing money FROM the partnership creates a direct conflict of interest — the GP is supposed to act in the best interest of the partnership and its limited partners, but borrowing personally puts the GP's interests against the partnership's. Managing the business, making decisions, and receiving compensation are all normal and expected GP activities."
+  },
+  {
+    num: 20,
+    text: "All of the following accounts would allow all parties with access to the account to authorize withdrawals except",
+    options: [
+      "individual account with a full power of attorney (FPOA).",
+      "tenants in common account (TIC).",
+      "individual account with a limited power of attorney (LPOA).",
+      "joint tenants with rights of survivorship account (JTWROS)."
+    ],
+    correct: 2,
+    explanation: "A Limited Power of Attorney (LPOA) grants limited authority — typically trading only, NOT withdrawals of cash or securities. Full POA, TIC, and JTWROS all allow the authorized parties to make withdrawals. LPOA specifically restricts the attorney-in-fact from withdrawing funds, making it the exception."
+  },
+  {
+    num: 21,
+    text: "All of the following would be included in a notice of corporate action regarding a stock dividend except",
+    options: ["the declaration date.", "the record date.", "the rate of the dividend.", "the stock's issue date."],
+    correct: 3,
+    explanation: "A corporate action notice for a stock dividend includes: the declaration date (when the BOD declared it), the record date (who receives it), the ex-dividend date, the payment date, and the rate (e.g., 10% stock dividend). The stock's original ISSUE DATE is not relevant to a dividend announcement — it's historical information about when the shares were first issued."
+  },
+  {
+    num: 22,
+    text: "XYZ Corp pays a quarterly dividend of $1. The common stock is currently valued at $160 per share. What is XYZ common stock's dividend yield?",
+    options: ["1.0%", "7.5%", "5.0%", "2.5%"],
+    correct: 3,
+    explanation: "Dividend Yield = Annual Dividend ÷ Market Price. Annual dividend = $1/quarter × 4 quarters = $4/year. Dividend Yield = $4 ÷ $160 = 0.025 = 2.5%. Don't forget to annualize the quarterly dividend before dividing by the stock price."
+  },
+  {
+    num: 23,
+    text: "All of the following are required for a discretionary account except",
+    options: [
+      "a principal at the firm must authorize discretion.",
+      "all trades must be promptly approved by a principal at the firm.",
+      "the customer must authorize discretion.",
+      "the account must receive FINRA approval prior to the first trade."
+    ],
+    correct: 3,
+    explanation: "FINRA does NOT pre-approve discretionary accounts — there is no requirement for FINRA approval before the first trade. The requirements ARE: (1) customer must grant discretionary authority in writing, (2) a principal must approve/authorize the discretionary account, and (3) all discretionary trades must be promptly reviewed and approved by a principal."
+  },
+  {
+    num: 24,
+    text: "Emily, age 63, withdrew $20,000 from her traditional IRA in 2024. She did not meet any of the exceptions for penalty-free withdrawals before age 59½. What are the tax implications?",
+    options: [
+      "The withdrawal will be taxed as ordinary income, but no penalty applies since Emily is over age 59½.",
+      "There will be no tax on the withdrawal since Emily is over age 59½.",
+      "The withdrawal will be taxed at capital gains rates.",
+      "Emily will face a 50% excise tax on the withdrawal amount."
+    ],
+    correct: 0,
+    explanation: "Emily is 63 — over 59½ — so there is NO early withdrawal penalty (the 10% penalty only applies under age 59½). However, traditional IRA withdrawals are ALWAYS taxed as ordinary income (pre-tax contributions and tax-deferred growth are taxed when withdrawn). There are no capital gains rates for IRA distributions. The 50% excise tax applies to missed RMDs, not early withdrawals."
+  },
+  {
+    num: 25,
+    text: "If an investor places an order to buy shares of a mutual fund at 3:00 PM EST on a business day, when will the order be priced?",
+    options: [
+      "At the NAV calculated at the market close on the same day",
+      "At the NAV from the previous day",
+      "At noon the next day",
+      "After the fund's board approves the transaction"
+    ],
+    correct: 0,
+    explanation: "This is forward pricing — mutual fund orders placed BEFORE the market close (4:00 PM EST) are priced at that day's closing NAV. Since 3:00 PM is before the 4:00 PM cutoff, the investor receives that same day's closing NAV. Orders placed after 4:00 PM would get the NEXT day's NAV. The board does not approve individual transactions."
+  },
+  {
+    num: 26,
+    text: "JIM Technology Fund has reported average net assets of $75 million and expenses of $600,000. What is the fund's expense ratio?",
+    options: ["0.75%", "0.80%", "1.20%", "1.00%"],
+    correct: 1,
+    explanation: "Expense Ratio = Total Expenses ÷ Average Net Assets = $600,000 ÷ $75,000,000 = 0.008 = 0.80%. The expense ratio represents the annual cost of owning the fund as a percentage of assets. Lower expense ratios are better for investors."
+  },
+  {
+    num: 27,
+    text: "Which of the following accounts can only be opened in a cash account? I. Individual TOD account II. Individual account III. Individual retirement account (IRA) IV. Individual custodial account",
+    options: ["II and III", "I and II", "III and IV", "I and IV"],
+    correct: 2,
+    explanation: "IRAs and custodial accounts (UGMA/UTMA) can ONLY be cash accounts — margin is not permitted. IRAs are retirement accounts with prohibited transaction rules that exclude borrowing. Custodial accounts require the fiduciary to protect the minor's assets from leverage/margin risk. Individual accounts and TOD accounts CAN have margin."
+  },
+  {
+    num: 28,
+    text: "A penny stock is",
+    options: [
+      "an unlisted common or preferred stock trading for $5 or less per share.",
+      "a stock in a company that has suffered a 50% devaluation within the most recent 30 calendar days.",
+      "an exchange-listed stock trading at $5 or less per share.",
+      "an unlisted (not listed on a U.S. stock exchange) security trading at less than $5 per share."
+    ],
+    correct: 3,
+    explanation: "Under SEC rules, a penny stock is an UNLISTED security (not listed on NYSE or Nasdaq) trading at LESS THAN $5 per share. The key is both conditions: unlisted AND under $5. A $3 stock listed on NYSE is NOT a penny stock. Exchange-listed stocks, even at low prices, are NOT penny stocks because they meet listing standards."
+  },
+  {
+    num: 29,
+    text: "What determines the final price an investor pays for mutual fund shares?",
+    options: [
+      "The last NAV calculation before the order was placed",
+      "The NAV calculated after the fund receives the order",
+      "The POP set at the start of the day",
+      "The NAV from the morning of the transaction"
+    ],
+    correct: 1,
+    explanation: "Forward pricing rule: the price is the NEXT NAV calculated AFTER the fund receives the order. If you place an order at 11am, you get the 4pm NAV. If you place it after 4pm, you get the NEXT day's 4pm NAV. You never get a past NAV — always the next one calculated after order receipt. This prevents investors from exploiting known price movements."
+  },
+  {
+    num: 30,
+    text: "Your customer purchased Buymore Stores stock in September and sold it the next year in October for a profit. This profit will be reported for tax purposes as",
+    options: ["short-term ordinary income.", "a long-term capital gain.", "a short-term capital gain.", "long-term ordinary income."],
+    correct: 1,
+    explanation: "Bought in September, sold the NEXT year in October = held more than 12 months = LONG-TERM capital gain. Long-term capital gains receive preferential tax rates (0%, 15%, or 20%). Short-term gains (held 12 months or less) are taxed as ordinary income. Capital gains are never 'ordinary income' regardless of holding period — they're always capital gains."
+  },
+  {
+    num: 31,
+    text: "A 40-year-old individual is not covered by a retirement plan at work. What is the maximum contribution this individual can make to a traditional IRA this year?",
+    options: [
+      "The current maximum allowed by the IRS, which will all be deductible.",
+      "The current maximum allowed by the IRS, and none of the contribution will be deductible.",
+      "The current maximum allowed by the IRS plus the catch-up amount, and none of the contribution will be deductible.",
+      "Nothing, because this individual has no retirement plan at work."
+    ],
+    correct: 0,
+    explanation: "A 40-year-old not covered by a workplace plan can contribute the full annual IRA maximum AND it is fully tax-deductible (regardless of income). The deductibility phase-out only applies when the individual (or spouse) IS covered by a workplace retirement plan. Age 40 is under 50, so no catch-up contribution is available."
+  },
+  {
+    num: 32,
+    text: "Each of the following investments and practices are deemed ineligible for an IRA or any other retirement plan except",
+    options: ["margin account trading.", "variable annuities.", "life insurance.", "collectible fine art."],
+    correct: 1,
+    explanation: "Variable annuities ARE eligible IRA investments (though often criticized as redundant since both offer tax deferral). The IRS prohibits: margin trading in IRAs (no borrowing allowed), life insurance (IRAs cannot hold life insurance policies), and collectibles (art, antiques, gems, coins, etc.). Variable annuities, stocks, bonds, mutual funds, and ETFs are all permissible."
+  },
+  {
+    num: 33,
+    text: "All of these are rules set down by an exchange except",
+    options: [
+      "revoking a corporate charter.",
+      "listing and delisting of a security.",
+      "order priority.",
+      "capital requirements for members."
+    ],
+    correct: 0,
+    explanation: "Revoking a corporate charter is done by the STATE government (the state where the company is incorporated) — not by an exchange. Exchanges set their own rules for: listing/delisting standards, order priority (how orders are matched), and capital requirements for member firms. Exchanges cannot dissolve a corporation."
+  },
+  {
+    num: 34,
+    text: "A customer wants to open a brokerage account and deposit checks from their non-incorporated business. They are the only owner. The best account to open is",
+    options: ["Sole proprietor", "Limited partnership", "Corporation", "Partnership"],
+    correct: 0,
+    explanation: "A sole proprietor account is for a single-owner, non-incorporated business. The customer owns the business alone and it's not incorporated — this is the definition of a sole proprietorship. A partnership requires multiple owners. A corporation requires incorporation. A limited partnership has both general and limited partners."
+  },
+  {
+    num: 35,
+    text: "Firm element training requires member firms to prepare training how frequently?",
+    options: ["Semiannually", "Quarterly", "Annually", "Biannually"],
+    correct: 2,
+    explanation: "The Firm Element of Continuing Education requires member firms to develop and deliver a training program at least ANNUALLY. Firms must conduct a needs analysis each year, create a written training plan, and deliver the training once a year. The Regulatory Element (completed by individuals) is also required annually (by December 31)."
+  },
+  {
+    num: 36,
+    text: "Rules regarding restricted persons state that each of the following is considered immediate family except",
+    options: ["parents.", "a mother-in-law or a father-in-law.", "a brother or a sister.", "an aunt or an uncle."],
+    correct: 3,
+    explanation: "Under FINRA's New Issue Rule (IPO restrictions), 'immediate family' includes: spouse, parents, in-laws, siblings, children, and any dependent relative. Aunts and uncles are NOT considered immediate family for this purpose — they are more distant relatives. Only immediate family members of BD employees are restricted from purchasing IPO shares."
+  },
+  {
+    num: 37,
+    text: "An associated person is unable to work for any business other than his member firm without having the employing broker-dealer's",
+    options: [
+      "permission in writing.",
+      "authorization by a principal.",
+      "knowledge of the activity.",
+      "assuming liability for that business."
+    ],
+    correct: 2,
+    explanation: "FINRA requires that registered reps provide PRIOR WRITTEN NOTICE to their firm before engaging in any outside business activity (OBA). The minimum requirement is that the firm has KNOWLEDGE of the activity. The firm may then approve, restrict, or prohibit it. Written permission is not always required — knowledge/notice is the baseline requirement."
+  },
+  {
+    num: 38,
+    text: "Which of the following would be applicable to nonexempt securities being offered to the public by a corporate issuer? I. Securities Act of 1933 II. Prospectus III. Securities Act of 1934 IV. Secondary market",
+    options: ["III and IV", "II and IV", "I and II", "II and III"],
+    correct: 2,
+    explanation: "When a corporate issuer offers nonexempt securities to the public (primary market): the Securities Act of 1933 applies (governs new offerings and registration), and a prospectus is required (full disclosure document). The '34 Act and secondary market apply to trading of existing securities — not new issues to the public."
+  },
+  {
+    num: 39,
+    text: "A customer purchased 100 shares of MNO common stock two years ago for $20 per share. They sell for $23 per share. MNO paid a $0.25 quarterly dividend over two years. What is the total return?",
+    options: ["25%", "20%", "15%", "10%"],
+    correct: 0,
+    explanation: "Capital gain: ($23 − $20) × 100 = $300. Dividends: $0.25/quarter × 4 quarters/year × 2 years × 100 shares = $200. Total gain = $300 + $200 = $500. Cost basis = $20 × 100 = $2,000. Total return = $500 ÷ $2,000 = 25%. Remember to count ALL 8 quarterly dividend payments over 2 years."
+  },
+  {
+    num: 40,
+    text: "Your customer places an order to buy 500 shares of NCS at $50 per share fill-or-kill (FOK). When entered, 450 shares are available at $50. What happens?",
+    options: [
+      "She will buy 450 shares, and the remainder of the order remains open until filled.",
+      "The order will be canceled and nothing is done.",
+      "She will do nothing, but the order stays open until the end of the day if more inventory becomes available.",
+      "She will buy 450 shares, the rest of the order will be canceled."
+    ],
+    correct: 1,
+    explanation: "Fill-or-Kill (FOK) means the ENTIRE order must be filled IMMEDIATELY or the entire order is canceled. Since only 450 of the 500 shares are available, the full order cannot be filled — so it is completely canceled and nothing is purchased. FOK is all-or-nothing AND immediate. Compare to IOC (immediate or cancel), which would fill the 450 and cancel the remaining 50."
+  },
+  {
+    num: 41,
+    text: "BOB Income Fund has total assets of $120 million and liabilities of $5 million. The fund has 5 million outstanding shares. What is the fund's current NAV per share?",
+    options: ["$23", "$24", "$25", "$22"],
+    correct: 0,
+    explanation: "NAV per share = (Total Assets − Liabilities) ÷ Outstanding Shares = ($120M − $5M) ÷ 5M = $115M ÷ 5M = $23 per share. Always subtract liabilities from assets first to get net assets, then divide by shares outstanding."
+  },
+  {
+    num: 42,
+    text: "What is a common feature of most defined contribution plans?",
+    options: [
+      "Guaranteed payouts based on service",
+      "Restrictions on investment options for employees",
+      "Employer-only funding",
+      "Portability when changing employers"
+    ],
+    correct: 3,
+    explanation: "Portability is a key feature of defined contribution plans (401k, 403b, etc.) — when you change jobs, you can roll over your account to an IRA or your new employer's plan. Guaranteed payouts based on service describe defined BENEFIT plans. Most DC plans offer investment choices (not restrictions). DC plans can be funded by employees, employers, or both."
+  },
+  {
+    num: 43,
+    text: "Assuming $1,000 par value, a bond priced at $1,200 is trading at",
+    options: ["discount to premium.", "par.", "a premium.", "a discount."],
+    correct: 2,
+    explanation: "$1,200 is ABOVE the par value of $1,000 — the bond is trading at a PREMIUM. When a bond trades above par, its yield is LOWER than the coupon rate (price and yield move inversely). Investors pay more than par when the bond's coupon rate exceeds current market interest rates."
+  },
+  {
+    num: 44,
+    text: "Under the rules, a penny stock is defined as an unlisted security trading at less than",
+    options: ["$1 per share.", "$2.50 per share on three consecutive days.", "$5 per share.", "$2 per share on three consecutive days."],
+    correct: 2,
+    explanation: "A penny stock is defined as an unlisted security trading at LESS THAN $5 per share. The $5 threshold is the key number — not $1, $2, or $2.50. It must also be unlisted (not trading on a major national exchange like NYSE or Nasdaq). The 'three consecutive days' language is a distractor — it's not part of the definition."
+  },
+  {
+    num: 45,
+    text: "The market for Sierra Verde Coffee Company stock is at $72. Your customer wants to sell his shares for $75 and believes the stock will climb there in the next 2-3 weeks. Which order should he place?",
+    options: ["Sell limit 75 FOK", "Sell limit 75 AON", "Sell limit 75 GTC", "Sell limit 75"],
+    correct: 2,
+    explanation: "A sell limit at $75 means sell only at $75 or higher. Since the stock is at $72 now and the customer thinks it'll reach $75 in 2-3 weeks, he needs the order to remain open — a GTC (Good Till Canceled) order stays open until filled or canceled. A plain 'sell limit 75' without GTC is a day order that cancels at 4pm. FOK and AON have immediate/all-or-nothing restrictions that don't fit here."
+  },
+  {
+    num: 46,
+    text: "An investor with no other positions in LMN stock purchases 600 shares at the market. This investor is",
+    options: ["long LMN stock and bearish.", "short LMN stock and bearish.", "long LMN stock and bullish.", "short LMN stock and bullish."],
+    correct: 2,
+    explanation: "Purchasing (buying) stock creates a LONG position. Investors go long when they are BULLISH — expecting the price to rise so they can sell at a higher price later. Short selling (borrowing and selling shares) is the bearish strategy. Long = bought/own = bullish. Short = sold borrowed shares = bearish."
+  },
+  {
+    num: 47,
+    text: "Which of the following orders need NOT be immediately filled in their entirety? I. Immediate or cancel (IOC) II. Fill or kill (FOK) III. Market at open IV. Buy stop limit",
+    options: ["II and IV", "I and IV", "I and III", "II and III"],
+    correct: 1,
+    explanation: "IOC (Immediate or Cancel) does NOT need to be entirely filled — it fills as much as possible immediately and cancels the rest. A buy stop limit does NOT need immediate full execution — it becomes a limit order once triggered and may fill partially or over time. FOK must be filled immediately in full. Market at open must be filled at the opening."
+  },
+  {
+    num: 48,
+    text: "If a customer had a large cash position and was interested in purchasing stock at prices below where they are today, an option strategy would be to",
+    options: [
+      "write covered puts that are currently out of the money.",
+      "place a buy stop order below the market.",
+      "write uncovered calls that are currently out of the money.",
+      "buy out-of-the-money calls."
+    ],
+    correct: 0,
+    explanation: "Writing (selling) out-of-the-money puts is ideal here. The investor wants to buy stock at a lower price — by writing puts, they COLLECT PREMIUM and may be obligated to BUY the stock at the strike price if it falls. The cash position serves as collateral (cash-secured put). If the stock doesn't fall, they keep the premium. This is a bullish/neutral strategy suited for someone with cash wanting to buy cheaper."
+  },
+  {
+    num: 49,
+    text: "The Windmill Growth fund has a public offering price of $12.30. An investor who wishes to invest $2,000 can purchase",
+    options: ["Partial shares are not allowed.", "162 shares with $7.40 left.", "162.602 shares.", "163 shares and owe $4.90."],
+    correct: 2,
+    explanation: "Mutual funds allow fractional shares. $2,000 ÷ $12.30 = 162.602 shares. The investor purchases exactly 162.602 shares — no rounding up or down, no change returned. This is a key feature of mutual funds that distinguishes them from stocks and ETFs, which require whole shares."
+  },
+  {
+    num: 50,
+    text: "The category of correspondence is defined as",
+    options: [
+      "communications that are targeted only at individuals who currently maintain accounts with the broker-dealer.",
+      "electronic communications only, that have been made available to 25 or fewer retail investors within the past 6 months.",
+      "any written or electronic communication that is distributed or made available to 25 or fewer retail investors within any 30 calendar-day period.",
+      "written communications only, that have been made available to 25 or fewer retail investors within the past 6 months."
+    ],
+    correct: 2,
+    explanation: "Correspondence = ANY written OR electronic communication distributed to 25 or FEWER retail investors within any 30 calendar-day period. It can be written OR electronic (not electronic only). The time window is 30 DAYS (not 6 months). It's based on the number of retail recipients, not whether they're existing customers."
+  },
+  {
+    num: 51,
+    text: "What triggers the creation of a decedent trust?",
+    options: ["The grantor's retirement.", "The grantor's death and a directive in the will.", "A change in beneficiaries.", "The grantor's incapacity."],
+    correct: 1,
+    explanation: "A decedent trust (also called a testamentary trust) is created upon the DEATH of the grantor and is established through a directive in the grantor's will. It does not exist while the grantor is alive — it is created through the probate process after death. This distinguishes it from a living trust (inter vivos trust), which is created during the grantor's lifetime."
+  },
+  {
+    num: 52,
+    text: "A customer wants to open an account in his name and allow his spouse to make trading decisions (but not withdraw cash or securities). You would suggest",
+    options: [
+      "an account with limited power of attorney.",
+      "a limited joint tenancy account.",
+      "an account with full power of attorney.",
+      "a custodial account."
+    ],
+    correct: 0,
+    explanation: "A Limited Power of Attorney (LPOA) grants the spouse authority to make trading decisions ONLY — they cannot withdraw cash or securities. Full POA would allow withdrawals (too broad). The account stays in the customer's name. A joint account would make the spouse a co-owner. A custodial account is for minors."
+  },
+  {
+    num: 53,
+    text: "Listed options can be exercised by",
+    options: [
+      "the writer after the expiration date.",
+      "the holder from the time of purchase until they expire.",
+      "the holder after the expiration date.",
+      "the writer from the time of purchase until they expire."
+    ],
+    correct: 1,
+    explanation: "The HOLDER (buyer) of an option has the RIGHT to exercise — from the time of purchase until expiration (for American-style options). After expiration, options are worthless and cannot be exercised. The WRITER (seller) cannot exercise — they can only be assigned. Writers have obligations, not rights."
+  },
+  {
+    num: 54,
+    text: "Which of the following represents securities normally included in the financial markets?",
+    options: [
+      "Precious metals, stocks and bonds",
+      "Equity, debt, derivatives, and commodities",
+      "Equity, debt, and currency, but not derivative products",
+      "Equity, debt, currency options, and derivative products"
+    ],
+    correct: 3,
+    explanation: "Financial markets include: equity (stocks), debt (bonds), currency (forex), options/derivatives, and more. Precious metals and commodities are NOT securities — they are physical assets or commodity contracts. Currency OPTIONS are derivative securities. The financial markets encompass equity, debt, currency instruments, AND derivatives."
+  },
+  {
+    num: 55,
+    text: "All of the following pay interest except",
+    options: ["T-bonds.", "T-bills.", "GNMAs.", "T-notes."],
+    correct: 1,
+    explanation: "T-bills are DISCOUNT securities — they do NOT pay periodic interest. Instead, they are sold below face value and mature at par (e.g., buy a $1,000 T-bill for $980, receive $1,000 at maturity — the $20 is your 'interest'). T-notes, T-bonds, and GNMAs all pay periodic interest (semiannually for T-notes and T-bonds, monthly for GNMAs)."
+  },
+  {
+    num: 56,
+    text: "When opening an account for a corporation, a corporate resolution is required. Who makes the resolution?",
+    options: ["The board of directors", "The chief executive officer", "The federal government", "The state of incorporation"],
+    correct: 0,
+    explanation: "The BOARD OF DIRECTORS passes a corporate resolution authorizing specific individuals (officers) to open and trade brokerage accounts on behalf of the corporation. The BOD is the governing body of the corporation with authority to make such authorizations. The CEO alone, the federal government, or the state of incorporation do not make this determination."
+  },
+  {
+    num: 57,
+    text: "FINRA regulates all matters related to investment banking, including",
+    options: [
+      "trading in the futures markets.",
+      "trading in fixed annuities.",
+      "trading in commodities markets.",
+      "trading in the over-the-counter (OTC) market."
+    ],
+    correct: 3,
+    explanation: "FINRA regulates broker-dealers and the OTC (over-the-counter) securities market, including investment banking activities, securities trading, and registered representatives. FINRA does NOT regulate: futures markets (CFTC/NFA), fixed annuities (state insurance regulators), or commodities markets (CFTC). FINRA's jurisdiction is securities."
+  },
+  {
+    num: 58,
+    text: "Each of the following may be traded on an exchange except",
+    options: ["options.", "equities.", "life insurance.", "bonds."],
+    correct: 2,
+    explanation: "Life insurance products are NOT securities and cannot be traded on exchanges. They are insurance products regulated by state insurance regulators. Options trade on exchanges (CBOE). Equities trade on NYSE, Nasdaq, etc. Bonds can trade on exchanges (though most bond trading occurs OTC). Life insurance cannot be bought/sold on any securities exchange."
+  },
+  {
+    num: 59,
+    text: "A registration statement for a new debt offering has been filed with the SEC. The accuracy and adequacy of the registration statement is the responsibility of",
+    options: ["the exchanges where the shares will trade.", "the SEC.", "the issuer.", "the underwriters."],
+    correct: 2,
+    explanation: "The ISSUER is legally responsible for the accuracy and adequacy of the registration statement and prospectus. The SEC reviews the filing but does NOT verify accuracy — it only checks for completeness of disclosure. The prospectus contains a disclaimer that the SEC has NOT approved the offering. Underwriters have due diligence responsibilities but ultimate liability rests with the issuer."
+  },
+  {
+    num: 60,
+    text: "During the cooling-off period, underwriters of new securities may: I. accept orders to purchase shares. II. not accept orders to purchase shares. III. not accept indications of interest regarding potential purchases of shares. IV. accept indications of interest regarding potential purchases of shares.",
+    options: ["II and III", "I and III", "II and IV", "I and IV"],
+    correct: 2,
+    explanation: "During the cooling-off period (20 days after filing): underwriters CANNOT accept actual orders or receive payment (II is correct). However, they CAN accept non-binding indications of interest (IV is correct) — these are not commitments, just expressions of potential interest. The preliminary prospectus (red herring) can be distributed during this period."
+  },
+  {
+    num: 61,
+    text: "An expansion in the business cycle would be characterized by",
+    options: [
+      "higher consumer debt and rising inventories.",
+      "increasing consumer demand for goods and services, increasing industrial production, and rising stock markets and property values.",
+      "increase in want ads in newspapers and decrease in nonfarm jobs.",
+      "increasing college enrollments and enlistment in military service."
+    ],
+    correct: 1,
+    explanation: "Economic expansion is characterized by: rising consumer demand, increasing industrial production, rising employment, increasing stock markets and property values, and generally positive economic conditions. Higher inventories and consumer debt indicate economic stress. More want ads suggest unemployment. College enrollment and military enlistment rising often signals recession (people unable to find jobs)."
+  },
+  {
+    num: 62,
+    text: "A customer writes an MMM January 70 put at 6. The maximum potential gain on this position is",
+    options: ["$760.", "$600.", "$100.", "$300."],
+    correct: 1,
+    explanation: "When you WRITE (sell) a put option, your maximum gain is the PREMIUM received. The customer wrote the put at $6, which equals $600 per contract (each contract = 100 shares). $6 × 100 = $600. The maximum loss for a short put is if the stock goes to zero: ($70 strike − $0) × 100 − $600 premium = $6,400."
+  },
+  {
+    num: 63,
+    text: "What are the two basic types of return on an investment?",
+    options: ["Interest and principal", "Capital gains and income", "Short term and long term", "Dividends and interest"],
+    correct: 1,
+    explanation: "The two fundamental types of investment return are: (1) CAPITAL GAINS — appreciation in the value of the security (selling for more than you paid), and (2) INCOME — regular payments received while holding the investment (dividends from stocks, interest from bonds). Dividends and interest are both forms of income, not two separate categories."
+  },
+  {
+    num: 64,
+    text: "Financial institutions must report when there is an event or transaction that appears to be questionable to",
+    options: ["FinCEN.", "FBI.", "Securities and Exchange Commission (SEC).", "Financial Industry Regulatory Authority (FINRA)."],
+    correct: 0,
+    explanation: "Suspicious Activity Reports (SARs) are filed with FinCEN (Financial Crimes Enforcement Network), a bureau of the U.S. Treasury Department. FinCEN is the primary agency for anti-money laundering (AML) enforcement and receives SAR filings from broker-dealers, banks, and other financial institutions. Currency Transaction Reports (CTRs) for $10,000+ cash transactions also go to FinCEN."
+  },
+  {
+    num: 65,
+    text: "Your customer owns four corporate bonds, all maturing in 10 years, with different bond ratings. Which likely pays the least interest?",
+    options: ["The A-rated bond", "The BB-rated bond", "The Ba-rated bond", "The BBB-rated bond"],
+    correct: 0,
+    explanation: "The HIGHEST quality bond pays the LEAST interest (lowest yield). A-rated is the highest quality among the choices (investment grade). BB and Ba are both below investment grade (speculative/junk) and would require higher yields to compensate for risk. BBB is investment grade but lower than A. Higher risk = higher yield; lower risk = lower yield."
+  },
+  {
+    num: 66,
+    text: "The income level of a donor",
+    options: [
+      "will not affect contributions into a Coverdell Education Savings Account (ESA) or a section 529 plan.",
+      "will affect contributions into a Section 529 plan.",
+      "may affect contributions into a Coverdell ESA.",
+      "may affect contributions into both Coverdell ESAs and Section 529 plans."
+    ],
+    correct: 2,
+    explanation: "Coverdell ESA contributions phase out for higher-income donors (phase-out begins at $95,000 for single filers, $190,000 for joint). Section 529 plans have NO income limits — anyone regardless of income can contribute. So income MAY affect Coverdell ESA contributions but does NOT affect 529 plan contributions."
+  },
+  {
+    num: 67,
+    text: "A corporation may purchase its own issued shares. These shares may not vote, do not receive dividends, and are not used in most calculations of value and profitability. What are these shares called?",
+    options: ["Authorized shares", "Treasury shares", "Outstanding shares", "Issued shares"],
+    correct: 1,
+    explanation: "Treasury shares (treasury stock) are shares a corporation has repurchased from investors and holds in its own treasury. They do not vote, receive dividends, or count in earnings per share calculations. Formula: Issued shares − Treasury shares = Outstanding shares. Companies may repurchase shares to return capital to shareholders or support the stock price."
+  },
+  {
+    num: 68,
+    text: "When customers open margin accounts, when must they be provided with a risk disclosure document? I. Before initially opening the account II. Quarterly III. Semiannually IV. Annually",
+    options: ["I only", "III and IV", "I and IV", "I and II"],
+    correct: 2,
+    explanation: "Margin risk disclosure must be provided: (1) BEFORE initially opening the margin account, AND (2) ANNUALLY thereafter. There is no quarterly or semiannual requirement. The annual disclosure ensures customers are regularly reminded of the risks of margin trading as their account continues."
+  },
+  {
+    num: 69,
+    text: "T-bills are the U.S. government's",
+    options: [
+      "intermediate-term debt of 2–10 years.",
+      "only callable debt.",
+      "long-term debt of over 10 years.",
+      "short-term debt of 1 year or less."
+    ],
+    correct: 3,
+    explanation: "T-bills mature in 1 year or less (4-week, 13-week, 26-week, and 52-week bills). They are short-term discount securities — no periodic interest payments. T-notes are intermediate-term (2–10 years). T-bonds are long-term (over 10 years). T-bills are the most liquid, shortest-term U.S. government securities."
+  },
+  {
+    num: 70,
+    text: "A married couple have two minor children. Which of the following UTMA accounts could be opened?",
+    options: [
+      "Parent as custodian for both children in a single account",
+      "Both parents as custodians for one of the children",
+      "Parent as custodian for one of the children",
+      "One of the children as custodian for the sibling"
+    ],
+    correct: 2,
+    explanation: "UTMA/UGMA rules: ONE custodian and ONE minor per account. A parent can be custodian for one child in one account. To cover both children, two separate accounts must be opened (one per child). You cannot have: one account for two children, two custodians on one account, or a minor as custodian for another minor."
+  },
+  {
+    num: 71,
+    text: "According to Keynesian theory, a government can slow the economy by taking which of the following steps?",
+    options: [
+      "Lowering taxes and increasing government spending",
+      "Lowering taxes and decreasing government spending",
+      "Increasing taxes and increasing government spending",
+      "Increasing taxes and decreasing government spending"
+    ],
+    correct: 3,
+    explanation: "Keynesian economics uses fiscal policy (taxes and government spending) to manage the economy. To SLOW (contract) the economy: INCREASE taxes (reduces consumer spending) AND DECREASE government spending (reduces aggregate demand). To STIMULATE the economy: lower taxes and increase spending. Keynesians believe government intervention is key to economic stabilization."
+  },
+  {
+    num: 72,
+    text: "Which of the following is true for exchange-traded funds (ETFs)?",
+    options: [
+      "The SEC has classified them as mutual funds, and they have operating costs and expenses that are higher than most mutual funds.",
+      "The SEC has classified them as mutual funds, and they have operating costs and expenses that are lower than most mutual funds.",
+      "The SEC has classified them as a type of open-end fund, and they have operating costs and expenses that are higher than most mutual funds.",
+      "The SEC has classified them as a type of open-end fund, and they have operating costs and expenses that are lower than most mutual funds."
+    ],
+    correct: 3,
+    explanation: "ETFs are classified by the SEC as a type of open-end investment company (not 'mutual funds' specifically, but open-end funds). They typically have LOWER operating expenses than most mutual funds because they are passively managed (most track an index) and use an in-kind creation/redemption mechanism that minimizes costs."
+  },
+  {
+    num: 73,
+    text: "All of the following are true of negotiable commercial paper except",
+    options: [
+      "the issuers typically have strong credit ratings",
+      "it is considered a money market instrument",
+      "it has a maximum 270-day maturity",
+      "it is typically issued by banks"
+    ],
+    correct: 3,
+    explanation: "Commercial paper is issued by CORPORATIONS (not banks) to raise short-term funds. Banks issue other instruments like negotiable CDs, banker's acceptances, and federal funds. Commercial paper: issued by corporations with strong credit, maximum 270-day maturity (to avoid SEC registration), and is a money market instrument (short-term, liquid)."
+  },
+  {
+    num: 74,
+    text: "Can a sole proprietor business account have margin trading?",
+    options: [
+      "No, sole proprietor accounts are excluded from margin.",
+      "Only with government authorization",
+      "Only in special cases",
+      "Yes, if all required forms are completed and approved."
+    ],
+    correct: 3,
+    explanation: "Sole proprietor accounts CAN have margin — there is no rule excluding them. Like individual accounts, sole proprietors can open margin accounts by completing the required margin agreement forms (credit agreement, hypothecation agreement, loan consent). Government authorization is not required. The standard margin account opening process applies."
+  },
+  {
+    num: 75,
+    text: "ABC Growth Fund has net assets of $120 million and liabilities of $5 million. The fund has 5 million outstanding shares. What is the fund's current NAV per share?",
+    options: ["$24", "$22", "$23", "$25"],
+    correct: 2,
+    explanation: "NAV per share = (Total Assets − Liabilities) ÷ Outstanding Shares = ($120M − $5M) ÷ 5M = $115M ÷ 5M = $23 per share. This is the same calculation as Q41 — a good reminder of the NAV formula. Net assets = assets minus liabilities; then divide by shares outstanding."
+  },
+  {
+    num: 76,
+    text: "What is a primary goal of rebalancing a portfolio?",
+    options: [
+      "Investing exclusively in growth stocks",
+      "Avoiding all fixed-income investments",
+      "Maximizing gains in the short term",
+      "Maintaining asset allocation to reduce risk"
+    ],
+    correct: 3,
+    explanation: "Portfolio rebalancing restores the original target asset allocation (e.g., 60% stocks / 40% bonds) after market movements cause drift. If stocks outperform and become 75% of the portfolio, rebalancing sells some stocks and buys bonds to return to 60/40. The goal is RISK MANAGEMENT — maintaining the intended risk level, not maximizing short-term gains."
+  },
+  {
+    num: 77,
+    text: "If a 40-year-old customer earns $85,000 a year and his 38-year-old spouse earns $140,000 a year, how much may they contribute to individual retirement accounts (IRAs)?",
+    options: [
+      "They may not contribute because their combined income is too high.",
+      "They may contribute up to the maximum annual allowable dollar limit, split evenly between both accounts.",
+      "They may each contribute 100% of earned income or the maximum annual allowable dollar limit, whichever is less.",
+      "Only the higher wage earner may contribute to an IRA."
+    ],
+    correct: 2,
+    explanation: "Both spouses have earned income, so each can contribute to their own IRA. The contribution limit is 100% of earned income or the annual maximum ($7,000 in 2024), whichever is less. Both earn far more than $7,000, so each can contribute the full maximum. There is no income limit that prevents traditional IRA CONTRIBUTIONS (income affects deductibility for those with workplace plans, but not eligibility to contribute)."
+  },
+  {
+    num: 78,
+    text: "An investor who relies heavily on fixed interest payments from long-term (25–30 years) bonds should be most concerned with",
+    options: ["inflation risk.", "legislative risk.", "financial risk.", "reinvestment risk."],
+    correct: 0,
+    explanation: "An investor receiving fixed interest payments over 25–30 years is highly exposed to INFLATION risk (purchasing power risk) — as inflation rises, those fixed payments buy less and less in real terms. The real return erodes. Reinvestment risk is also a concern but applies more to reinvesting coupon payments. Financial risk is credit/default risk. Legislative risk is a change in laws."
+  },
+  {
+    num: 79,
+    text: "If a corporation is liquidated in a bankruptcy,",
+    options: [
+      "a shareholder will be required to rebate all dividends received during the previous two years.",
+      "a shareholder's liability is limited to the amount invested.",
+      "a shareholder may be obligated to liquidate personal assets to meet the liabilities of the corporation.",
+      "a shareholder has unlimited liability as an owner of the corporation."
+    ],
+    correct: 1,
+    explanation: "Limited liability is a fundamental principle of corporate ownership — shareholders CANNOT lose more than they invested. They are not personally liable for the corporation's debts. This contrasts with general partnerships (unlimited liability) and sole proprietorships. No shareholder is required to rebate dividends or liquidate personal assets."
+  },
+  {
+    num: 80,
+    text: "Alex is 72 years old and has a traditional IRA. What is the starting age for RMDs, and how is the amount determined?",
+    options: [
+      "RMDs must begin at age 73, and the amount is calculated based on a life expectancy factor and his account balance.",
+      "RMDs must begin at age 65, and the amount is a flat percentage of his account balance.",
+      "RMDs must begin at age 59½, and the amount is based on Alex's current tax bracket.",
+      "RMDs must begin at age 70½, and the amount is determined based on a life expectancy table and his account balance."
+    ],
+    correct: 0,
+    explanation: "Under SECURE 2.0 Act (effective 2023), RMDs from traditional IRAs must begin at age 73. The annual RMD amount = Account Balance (as of Dec 31 of prior year) ÷ Life Expectancy Factor (from IRS tables). Alex is 72, so he has not yet reached 73 and is not required to take RMDs yet. Age 70½ was the old rule; age 73 is current."
+  }
+];
+
+let correct = 0, incorrect = 0, answered = 0;
+
+function updateProgress() {
+  document.getElementById('progressBar').style.width = (answered / questions.length * 100) + '%';
+  document.getElementById('correctCount').textContent = correct;
+  document.getElementById('incorrectCount').textContent = incorrect;
+  if (answered === questions.length) setTimeout(showSummary, 600);
+}
+
+function showSummary() {
+  const summary = document.getElementById('summary');
+  summary.classList.add('show');
+  const pct = Math.round((correct / questions.length) * 100);
+  document.getElementById('finalPct').textContent = pct + '%';
+  document.getElementById('finalCorrect').textContent = correct;
+  document.getElementById('finalIncorrect').textContent = incorrect;
+  document.getElementById('finalTotal').textContent = questions.length;
+  document.getElementById('passFail').innerHTML = pct >= 70
+    ? '<span class="pass-fail pass">✓ PASS</span>'
+    : '<span class="pass-fail fail">✗ NEEDS WORK</span>';
+  summary.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function buildExam() {
+  const container = document.getElementById('questionsContainer');
+  const letters = ['A','B','C','D'];
+  questions.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.innerHTML = `
+      <div class="question-num">Question ${q.num} of ${questions.length}</div>
+      <div class="question-text">${q.text}</div>
+      <div class="options" id="options-${qi}">
+        ${q.options.map((opt, oi) => `
+          <button class="option-btn" onclick="selectAnswer(${qi}, ${oi})" id="opt-${qi}-${oi}">
+            <span class="option-letter">${letters[oi]}</span>
+            <span>${opt}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="feedback" id="feedback-${qi}"></div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function selectAnswer(qi, selected) {
+  const q = questions[qi];
+  const card = document.querySelectorAll('.question-card')[qi];
+  const feedback = document.getElementById(`feedback-${qi}`);
+  const buttons = document.querySelectorAll(`#options-${qi} .option-btn`);
+  buttons.forEach(btn => btn.disabled = true);
+  card.classList.add('answered');
+  const isCorrect = selected === q.correct;
+  buttons.forEach((btn, i) => {
+    if (i === q.correct) btn.classList.add('correct-answer');
+    if (i === selected && !isCorrect) btn.classList.add('wrong-answer');
+  });
+  if (isCorrect) {
+    correct++;
+    card.classList.add('correct-card');
+    feedback.className = 'feedback show correct-fb';
+    feedback.innerHTML = `<strong>✓ Correct!</strong>`;
+  } else {
+    incorrect++;
+    card.classList.add('incorrect-card');
+    feedback.className = 'feedback show incorrect-fb';
+    feedback.innerHTML = `<strong>✗ Incorrect — the correct answer is ${['A','B','C','D'][q.correct]}.</strong>${q.explanation}`;
+  }
+  answered++;
+  updateProgress();
+}
+
+buildExam();
+</script>
+</body>
+</html>
